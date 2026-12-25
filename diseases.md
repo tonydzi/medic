@@ -10,7 +10,7 @@ Our cases come from 7 machines (Windows, macOS, Linux), 2026-07 to 2026-12. Publ
 
 ## Summary
 - 14 organs, 107 diseases, 36 with an automatic detector 🤖 in the scanner (a test named `Catalog` keeps the IDs in sync).
-- 73 rows carry a dated case from our own machines (7 machines, 2026-07 to 2026-12).
+- 75 rows carry a case from our own machines, 70 of them with a date (7 machines, 2026-07 to 2026-12).
 - 32 rows carry a public reference (GitHub anthropics/claude-code, openai/codex, google-gemini/gemini-cli, the Cursor and OpenAI forums, Unit42, Trail of Bits, The Hacker News, The Register, Socket).
 
 ---
@@ -19,7 +19,7 @@ Our cases come from 7 machines (Windows, macOS, Linux), 2026-07 to 2026-12. Publ
 | ID | Disease | Symptom | Seen on our machines | Seen in public | Treatment |
 |---|---|---|---|---|---|
 | CPU-01 🤖 | A process burns a core | fan roars, everything crawls | Mac Pro, 2026-11-01: an abandoned script spun for 4.5 days, 112 CPU-hours; Windows desktop, 2026-10-22: 2 PowerShell processes started over ssh, 55 CPU-hours each; Windows desktop, 2026-12-24: python at 83% | claude-code #19393 (2026-01-20) 100%+ CPU while idle; #11473 (2025-11-12) polling loop; #5771 (2025-08-14) | find the parent and who launched it; kill it; set a timeout and nice level |
-| CPU-02 🤖 | Pile-up of agent processes | hundreds of python/node/conhost | Windows desktop, 2026-10-07: 135 claude.exe = 45 GB; Windows desktop, 2026-12-24: 293 agent processes (99 conhost) | codex #14962 (2026-03-17) orphans at 15 to 19% CPU each | kill orphaned process trees with a reaper script; do not archive sessions, pause the extra ones |
+| CPU-02 🤖 | Pile-up of agent processes | hundreds of python/node/conhost | Windows desktop, 2026-10-07: 135 claude.exe = 45 GB; Windows desktop, 2026-12-24: 293 agent processes (99 conhost) | codex #14962 (2026-03-17) orphans at 15 to 19% CPU each | first find out who owns each process (see PROC-04: a cleaner once killed a shared server); then stop orphaned trees; do not archive sessions, pause the extra ones |
 | CPU-03 👁 | Heavy work on a scheduler tick | every N minutes the machine freezes | Windows desktop, 2026-10-18: 187 task launches per hour, a reindex hung for 299 min; Windows laptop, 2026-09-08: 136 per hour, CPU at 92 °C | none found | tick less often, move heavy jobs to night, cap run time at 6 h |
 | CPU-04 👁 | Heavy batch on a laptop in the daytime | laptop runs hot, throttles | MacBook (16 GB), 2026-11-04: load 507 on 16 cores, CPU_Speed_Limit 38 | none found | move heavy jobs to night, or to the Windows desktop |
 | CPU-05 👁 | Video encoding without priority | everything else slows down | Mac Pro, 2026-11-02: ffmpeg x265 at 860% CPU | none found | `nice -n 19`, limit the thread count |
@@ -50,7 +50,7 @@ Our cases come from 7 machines (Windows, macOS, Linux), 2026-07 to 2026-12. Publ
 ## 4. PROC (processes)
 | ID | Disease | Symptom | Seen on our machines | Seen in public | Treatment |
 |---|---|---|---|---|---|
-| PROC-01 🤖 | Orphans (parent died, child lives on) | memory and CPU go to "nobody" | Windows desktop, 2026-12-24: 63 orphans, 3.4 GB; in 33 days the cleaner killed 2,151 zombies (622 of them codex) | claude-code #1935 (2025-06-11) MCP servers are not shut down; codex #25744 (2026-06-02) | kill orphaned process trees with a reaper script |
+| PROC-01 🤖 | Orphans (parent died, child lives on) | memory and CPU go to "nobody" | Windows desktop, 2026-12-24: 63 orphans, 3.4 GB; in 33 days the cleaner killed 2,151 zombies (622 of them codex) | claude-code #1935 (2025-06-11) MCP servers are not shut down; codex #25744 (2026-06-02) | first find out who owns each process and whether anything still talks to it; then stop the orphaned tree, never by name pattern alone |
 | PROC-02 🤖 | Long-livers | python has been running for 11 days | Windows desktop, 2026-12-24: 85 agent processes older than 24 h; Windows desktop, 2026-11-22: a zombie `claude --resume` alive for 72 h | none found | check against a registry of known services |
 | PROC-03 🤖 | Abandoned servers on ports | "Address already in use" | Windows desktop, 2026-12-24: 50 ports held by python/node | none found | keep a list of your own services, treat the rest as orphans |
 | PROC-04 👁 | The cleaner kills something needed | a service goes down after cleanup | Windows desktop, 2026-10-10: it killed the shared Telegram MCP on :8765; 2026-10-23: it killed the process tree of a drive mirroring job (E: to F:) | none found | give the cleaner a "do not touch" list |

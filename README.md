@@ -22,7 +22,10 @@ the treatment is; you (or your agent) decide what to do.
 
 ## What it found on one of our machines
 
-One Windows desktop, after about five months of daily agent work. These are the numbers recorded in
+One Windows desktop, after about five months of daily agent work. The scanner counts what is on the
+machine; it cannot tell who put it there. Temp files and package caches also come from ordinary
+software, so read these as the state of an agent-heavy machine, not as a bill for the agents.
+These are the numbers recorded in
 the catalog from the scanner run of 2026-12-24. Process counts move from minute to minute: a second
 run the same day gave 61 orphans, 49 ports and 4 dead autostart entries.
 
@@ -102,6 +105,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). A disease report takes five minutes and 
 - Not an antivirus. `SEC-01` and `SEC-02` flag suspicious patterns; they do not replace a real scanner.
 - Not a cleaner. It will never remove anything for you.
 - Not complete. 107 diseases is what seven machines taught us in five months.
+- Not equally sharp on every system. On macOS and Linux an orphan is adopted by PID 1, which is also
+  the parent of normal daemons, so the orphan detector does not report those; they show up only as
+  long-running processes. Windows-only checks (Task Scheduler, Run keys) report `SKIP` elsewhere.
+- Not a verdict. A measurement cut short by its time budget is reported as "at least N" and never as healthy.
 
 ## License
 

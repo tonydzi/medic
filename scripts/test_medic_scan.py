@@ -55,6 +55,19 @@ class Partial(unittest.TestCase):
         self.assertEqual(m.dir_size(root, budget=-1), (0, False))
         self.assertEqual(m.dir_size(root), (10, True))
 
+    def test_walk_reports_budget_cut(self):
+        """a walk cut by the budget sets state['cut'], a complete walk does not. updated: 2026-12-25"""
+        root = tempfile.mkdtemp(prefix="medic_wk_")
+        with open(os.path.join(root, "a.bak"), "w") as fh:
+            fh.write("x")
+        cut, full = {}, {}
+        self.assertEqual(list(m.walk([root], budget=-1, state=cut)), [])
+        self.assertTrue(cut.get("cut"))  # incomplete walk must be visible to the caller
+        self.assertEqual(len(list(m.walk([root], state=full))), 1)
+        self.assertFalse(full.get("cut"))
+        # the caller rule: zero found on an incomplete walk is WARN, never OK
+        self.assertEqual(m.partial_level(0, 100, not cut.get("cut")), "WARN")
+
     def test_unknown_organ(self):
         """an unknown organ in --only = exit code 4, not an empty "healthy"."""
         self.assertEqual(m.main(["--only", "NOPE", "--no-save"]), 4)

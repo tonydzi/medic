@@ -163,13 +163,14 @@ SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv", "projects",
              "_originals", "site-packages", ".cache"}
 
 
-def walk(roots, budget=SCAN_BUDGET_S, skip=SKIP_DIRS):
+def walk(roots, budget=SCAN_BUDGET_S, skip=SKIP_DIRS, state=None):
     """Generator of file paths under roots with a time budget, skipping heavy folders.
 
     Why (measured 2026-12-24): glob('**') over ~/.claude/scripts went into a huge .git and checked
     time only on matches, so the checkup did not finish in 400 s. Here time is checked on EVERY
     entry, and .git/node_modules/transcripts are not walked. Output: file paths (strings).
-    updated: 2026-12-24"""
+    If the budget runs out and a dict was passed as `state`, state["cut"] is set to True so the
+    caller can refuse to report OK on a partial walk. updated: 2026-12-25"""
     # explicit stack instead of recursion: the time budget is checked on every entry
     t0 = time.time()
     stack = [r for r in roots if r and os.path.isdir(r)]
@@ -179,6 +180,8 @@ def walk(roots, budget=SCAN_BUDGET_S, skip=SKIP_DIRS):
             with os.scandir(cur) as it:
                 for e in it:
                     if time.time() - t0 > budget:
+                        if state is not None:  # tell the caller the walk is incomplete
+                            state["cut"] = True
                         return
                     try:
                         if e.is_dir(follow_symlinks=False):
@@ -303,7 +306,8 @@ def d_gpu():
     """GPU-01 video card busy · GPU-02 a process holds a lot of video memory. NVIDIA only."""
     # each card separately: a machine can have more than one
     if not shutil.which("nvidia-smi"):
-        return [finding("GPU-01", "SKIP", None, "no nvidia-smi (Mac or no NVIDIA card)")]
+        return [finding("GPU-01", "SKIP", None, "no nvidia-smi (Mac or no NVIDIA card)"),
+                finding("GPU-02", "SKIP", None, "no nvidia-smi (Mac or no NVIDIA card)")]
     util = run(["nvidia-smi", "--query-gpu=name,utilization.gpu,memory.used,memory.total",
                 "--format=csv,noheader,nounits"]).strip().splitlines()
     apps = run(["nvidia-smi", "--query-compute-apps=pid,process_name,used_memory",
@@ -358,7 +362,9 @@ def orphans(procs, now=None):
     Output: (orphans, old). Orphan = a process of the AGENT_PROCS family whose ppid is not alive and
     is not 0/1/4 (system roots). Old = python/node/codex/claude living longer than
     LIMITS['old_agent_h']. Does not do: decide whether the process is needed (an orphan can be a
-    wanted service). updated: 2026-12-24"""
+    wanted service). Known limit: on macOS and Linux an orphan is re-parented to PID 1, and PID 1
+    is also the parent of normal daemons, so those orphans are NOT reported here; they show up
+    only as long-livers. updated: 2026-12-25"""
     now = now or time.time()
     alive = {p["pid"] for p in procs}
     orph = [p for p in procs if p["name"] in AGENT_PROCS and p["ppid"] not in alive
@@ -434,9 +440,12 @@ def d_disk(prev):
     mb = round(os.path.getsize(cj) / 1024 ** 2, 1) if os.path.exists(cj) else 0
     res.append(finding("DISK-04", level(mb, LIMITS["claude_json_mb"]), mb, "~/.claude.json %s MB" % mb,
                        "back up, then trim projects[*] entries of old folders; see diseases.md DISK-04"))
-    baks = sum(1 for f in walk([os.path.join(CLAUDE, "scripts"), os.path.join(CLAUDE, "skills")], 20)
+    bst = {}
+    baks = sum(1 for f in walk([os.path.join(CLAUDE, "scripts"), os.path.join(CLAUDE, "skills")], 20, state=bst)
                if ".bak" in os.path.basename(f))
-    res.append(finding("DISK-05", level(baks, LIMITS["bak_files"]), baks, "*.bak* files in scripts+skills: %d" % baks,
+    # a walk cut by the budget is "at least N": it may say WARN or SICK, never OK
+    res.append(finding("DISK-05", partial_level(baks, LIMITS["bak_files"], not bst.get("cut")), baks,
+                       "*.bak* files in scripts+skills: %s%d" % (">=" if bst.get("cut") else "", baks),
                        "reversible: zip copies older than 30 days; back up edits with git; see diseases.md DISK-05"))
     tmp = os.environ.get("TEMP") or "/tmp"
     t0, cnt, cut = time.time(), 0, ""
@@ -451,14 +460,15 @@ def d_disk(prev):
         pass
     res.append(finding("DISK-06", partial_level(cnt, LIMITS["temp_entries"], not cut), cnt, "%s: %s%d entries" % (tmp, cut, cnt),
                        "Windows: Settings > System > Storage > Temporary files (mask-based cleanup needs approval); see diseases.md DISK-06"))
-    big = []
-    for f in walk([os.path.join(CLAUDE, "logs"), os.path.join(CLAUDE, "state"), os.path.join(HOME, ".codex", "log")], 15):
+    big, lst = [], {}
+    for f in walk([os.path.join(CLAUDE, "logs"), os.path.join(CLAUDE, "state"), os.path.join(HOME, ".codex", "log")], 15, state=lst):
         try:
             if os.path.getsize(f) >= LIMITS["log_file_mb"] * 1024 ** 2:
                 big.append("%s %sGB" % (f.replace(HOME, "~"), gb(os.path.getsize(f))))
         except OSError:
             pass
-    res.append(finding("DISK-07", "SICK" if big else "OK", len(big), ", ".join(big[:5]) or "none",
+    res.append(finding("DISK-07", "SICK" if big else ("WARN" if lst.get("cut") else "OK"), len(big),
+                       ", ".join(big[:5]) or ("none found, walk cut short by the time budget" if lst.get("cut") else "none"),
                        "rotate the log (RotatingFileHandler / logrotate), archive the old one; see diseases.md DISK-07"))
     caches, ctot, all_full = [], 0, True
     for p in (os.path.join(HOME, ".cache", "huggingface"), os.path.join(HOME, ".ollama", "models"),
@@ -541,6 +551,9 @@ def d_autostart():
         n = len(cron) + len(timers)
         res.append(finding("AUTO-01", level(n, 60), n, "crontab %d lines, user-timers %d" % (len(cron), len(timers)),
                            "review crontab and user timers; see diseases.md AUTO-01"))
+    if not IS_WIN:  # scheduler and Run-key checks exist only on Windows: say so instead of staying silent
+        res.append(finding("AUTO-02", "SKIP", None, "Windows Task Scheduler check, not applicable here"))
+        res.append(finding("AUTO-03", "SKIP", None, "Windows Run-key check, not applicable here"))
     return res
 
 
@@ -705,7 +718,9 @@ def d_security(procs):
     if IS_WIN:
         pd = os.path.join(os.environ.get("ProgramData", r"C:\ProgramData"), "Windows", "Microsoft")
         if os.path.isdir(pd):
-            ioc += glob.glob(os.path.join(pd, "**", "*.exe"), recursive=True)[:20]
+            # the card describes a fake RuntimeBroker in this fake folder; other files are not this disease
+            ioc += [f for f in glob.glob(os.path.join(pd, "**", "*.exe"), recursive=True)
+                    if os.path.basename(f).lower().startswith("runtimebroker")][:20]
         sysdir = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32").lower()
         for p in procs:
             if p["name"] == "runtimebroker" and psutil:
