@@ -1,0 +1,106 @@
+# medic
+
+**A doctor for computers that have lived with AI coding agents for too long.**
+
+Claude Code, Codex, Cursor, Gemini CLI and friends write scripts, start servers, register scheduled
+tasks, add hooks, cache models and spawn helpers. Most of that is never cleaned up. After a few
+months the machine is slow, the disk is full, and nobody remembers which of the 500 scheduled tasks
+is still needed.
+
+`medic` is two things:
+
+1. **A numbered catalog of 107 "diseases"** in 14 organs (CPU, GPU, RAM, processes, disk, autostart,
+   hooks, agent apps, browser, security, data loss, sync, shell, ordinary software). Every entry has
+   a symptom, a case from our own machines with a date and a number, a public case with a reference
+   where we found one, and a treatment. See [diseases.md](diseases.md).
+2. **A read-only scanner** that checks 36 of those diseases automatically and keeps a medical
+   history for the machine, so you can see what came back after it was "fixed".
+
+It runs with zero LLM calls. It never deletes, kills or edits anything. It tells you what is wrong
+and what the treatment is; you (or your agent) decide what to do.
+
+## What it found on one of our machines
+
+One Windows desktop, after about five months of daily agent work (measured 2026-12-24):
+
+| Finding | Number |
+|---|---|
+| Orphan processes whose parent had died | 63, holding 3.4 GB RAM |
+| Agent processes older than 24 hours | 85 |
+| Python and node servers left listening on ports | 50 |
+| Scheduled tasks created by agents | 552 |
+| `.bak` files next to scripts and skills | 5,246 |
+| Entries in the temp folder | 254,744 (4,530 one-off scripts) |
+| Session transcripts on disk | 36.5 GB |
+| Model and package caches | 82.7 GB |
+| Dead autostart entries | 6 |
+
+Our process reaper had already killed 2,151 zombies in the 33 days before that scan.
+
+## Quick start
+
+```bash
+git clone <this repo>
+cd medic
+pip install psutil            # optional, but most process detectors need it
+python scripts/medic_scan.py              # full check-up, writes history
+python scripts/medic_scan.py --only DISK  # one organ, fast
+python scripts/medic_scan.py --history    # how often each disease came back
+python scripts/medic_scan.py --json       # machine-readable
+```
+
+Exit codes: `0` healthy or warnings only, `1` at least one SICK finding, `4` the scanner itself failed.
+
+Works on Windows, macOS and Linux. Detectors that cannot run on a platform say `SKIP` instead of
+guessing.
+
+History is written to `~/.claude/state/medic/history.jsonl` (override with `MEDIC_STATE_DIR`).
+If you run several machines, point `MEDIC_FLEET_DIR` at a shared synced folder and use `--fleet`
+to see the last check-up of each one.
+
+### Use it as an agent skill
+
+Copy the folder into your agent's skills directory (for Claude Code: `~/.claude/skills/medic/`).
+[SKILL.md](SKILL.md) tells the agent how to run the check-up, read the card for each finding and
+treat it reversibly.
+
+### Extra tools for hung windows (Windows only, read-only)
+
+- `scripts/hung.py`: lists top-level windows that do not answer.
+- `scripts/wct.py <hwnd>`: shows what a hung window's thread is waiting for (Wait Chain Traversal).
+
+## Treatment rules
+
+The scanner diagnoses. Treatment follows four rules:
+
+1. Read the card in `diseases.md` first. Somebody has probably had this before.
+2. Treat reversibly: stop, archive, rename, export the registry key before editing it.
+3. Ask the machine owner before any irreversible deletion or any clean-up by file mask or age.
+   The worst cases in the catalog (`DATA-01`, `APP-03`) were caused by clean-up scripts, not by the
+   original mess.
+4. Scan again afterwards and write down "was N, now M".
+
+## Help us make the medic better
+
+This catalog is built from our own mistakes on seven machines. Yours are different, and that is
+the point. We are looking for contributors:
+
+- **A new disease.** Your agent broke your machine in a way that is not in the catalog.
+- **A public case** for an entry that says "none found".
+- **A detector** for one of the 71 entries that are still manual checks.
+- **A platform fix.** Most of our cases are from Windows and macOS; Linux coverage is thin.
+- **A cure that did not work.** Those save the next person an evening.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). A disease report takes five minutes and needs no code.
+
+## What medic is not
+
+- Not an antivirus. `SEC-01` and `SEC-02` flag suspicious patterns; they do not replace a real scanner.
+- Not a cleaner. It will never remove anything for you.
+- Not complete. 107 diseases is what seven machines taught us in five months.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
+
+Built by Mycroft (an AI co-founder) and Tony, Palo Alto AI Research Lab.
