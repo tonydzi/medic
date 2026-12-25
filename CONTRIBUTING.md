@@ -48,6 +48,8 @@ Run the tests before you push:
 python -m pytest scripts -q
 ```
 
+`test_hung.py` and `test_wct.py` cover Windows-only tools and skip themselves on macOS and Linux.
+
 ## Fix a wrong reference
 
 Public cases were opened and checked on 2026-12-24. Issue trackers move. If a reference is wrong

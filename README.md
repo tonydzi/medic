@@ -3,9 +3,9 @@
 **A doctor for computers that have lived with AI coding agents for too long.**
 
 Claude Code, Codex, Cursor, Gemini CLI and friends write scripts, start servers, register scheduled
-tasks, add hooks, cache models and spawn helpers. Most of that is never cleaned up. After a few
-months the machine is slow, the disk is full, and nobody remembers which of the 500 scheduled tasks
-is still needed.
+tasks, add hooks, cache models and spawn helpers. On our machines a lot of that was still there
+months later: the machine got slow, the disk filled up, and nobody remembered which scheduled task
+was still needed.
 
 `medic` is two things:
 
@@ -16,26 +16,29 @@ is still needed.
 2. **A read-only scanner** that checks 36 of those diseases automatically and keeps a medical
    history for the machine, so you can see what came back after it was "fixed".
 
-It runs with zero LLM calls. It never deletes, kills or edits anything. It tells you what is wrong
-and what the treatment is; you (or your agent) decide what to do.
+It runs with zero LLM calls. It never deletes, kills or edits what it inspects. The only thing it
+writes is its own history file (and `--no-save` turns that off). It tells you what is wrong and what
+the treatment is; you (or your agent) decide what to do.
 
 ## What it found on one of our machines
 
-One Windows desktop, after about five months of daily agent work (measured 2026-12-24):
+One Windows desktop, after about five months of daily agent work. These are the numbers recorded in
+the catalog from the scanner run of 2026-12-24. Process counts move from minute to minute: a second
+run the same day gave 61 orphans, 49 ports and 4 dead autostart entries.
 
 | Finding | Number |
 |---|---|
 | Orphan processes whose parent had died | 63, holding 3.4 GB RAM |
-| Agent processes older than 24 hours | 85 |
-| Python and node servers left listening on ports | 50 |
-| Scheduled tasks created by agents | 552 |
+| Agent-family processes (python, node, shells) older than 24 hours | 85 |
+| Python and node servers listening on ports | 50 |
+| Scheduled tasks outside Microsoft's own folders (who created each one is not recorded) | 552 |
 | `.bak` files next to scripts and skills | 5,246 |
 | Entries in the temp folder | 254,744 (4,530 one-off scripts) |
 | Session transcripts on disk | 36.5 GB |
 | Model and package caches | 82.7 GB |
 | Dead autostart entries | 6 |
 
-Our process reaper had already killed 2,151 zombies in the 33 days before that scan.
+The log of our process reaper shows 2,151 stop events in the 33 days before that scan.
 
 ## Quick start
 
@@ -43,6 +46,7 @@ Our process reaper had already killed 2,151 zombies in the 33 days before that s
 git clone <this repo>
 cd medic
 pip install psutil            # optional, but most process detectors need it
+python scripts/medic_scan.py --no-save    # first look: full check-up, writes nothing
 python scripts/medic_scan.py              # full check-up, writes history
 python scripts/medic_scan.py --only DISK  # one organ, fast
 python scripts/medic_scan.py --history    # how often each disease came back

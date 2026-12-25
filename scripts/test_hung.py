@@ -13,6 +13,9 @@ import io
 import os
 import sys
 import unittest
+
+if os.name != "nt":  # these tools use Windows-only ctypes APIs; updated: 2026-12-25
+    raise unittest.SkipTest("Windows-only tool: skipped on macOS and Linux")
 from contextlib import redirect_stderr, redirect_stdout
 from unittest.mock import MagicMock, patch
 

@@ -1,0 +1,8 @@
+cff-version: 1.2.0
+message: "If you use medic or its disease catalog, please cite it."
+title: "medic: a disease catalog and read-only scanner for machines used by AI coding agents"
+authors:
+  - name: "Palo Alto AI Research Lab"
+date-released: 2026-12-25
+license: MIT
+version: 0.1.0

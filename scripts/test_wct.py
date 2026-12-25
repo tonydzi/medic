@@ -10,10 +10,14 @@
 # | Cover:    label, format_chain, wait_chain (5 cases), main (12 tests)  |
 # -------------------------------------------------------------------------
 import contextlib
+import os
 import io
 import sys
 import tempfile
 import unittest
+
+if os.name != "nt":  # these tools use Windows-only ctypes APIs; updated: 2026-12-25
+    raise unittest.SkipTest("Windows-only tool: skipped on macOS and Linux")
 from unittest import mock
 
 import wct

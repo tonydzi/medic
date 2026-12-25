@@ -10,6 +10,7 @@ Test author: Claude. A mutation check is required.
 Run: python test_medic_scan.py  (rc 0 = green). updated: 2026-12-24
 """
 import os
+import pathlib
 import sys
 import tempfile
 import time
@@ -176,7 +177,7 @@ class Catalog(unittest.TestCase):
         """detector IDs in the code and 🤖 marks in the catalog match."""
         import re
         here = os.path.dirname(os.path.abspath(__file__))
-        code = set(re.findall(r'finding\("([A-Z]+-\d+)"', open(os.path.join(here, "medic_scan.py"), encoding="utf-8").read()))
+        code = set(re.findall(r'finding\("([A-Z]+-\d+)"', pathlib.Path(here, "medic_scan.py").read_text(encoding="utf-8")))
         # the catalog lives one level up; a mutation-testing copy keeps it alongside
         cat = next(p for p in (os.path.join(here, "..", "diseases.md"), os.path.join(here, "diseases.md")) if os.path.exists(p))
         with open(cat, encoding="utf-8") as fh:

@@ -84,7 +84,7 @@ Our cases come from 7 machines (Windows, macOS, Linux), 2026-07 to 2026-12. Publ
 | ID | Disease | Symptom | Seen on our machines | Seen in public | Treatment |
 |---|---|---|---|---|---|
 | AUTO-01 🤖 | Bloated autostart | slow login | Windows desktop, 2026-12-24: 23 Run entries | none found | trim the idle load; compare against a known-good baseline |
-| AUTO-02 🤖 | Scheduled tasks that live forever | every "routine" left a task behind | Windows desktop, 2026-12-24: 552 tasks of our own; 2026-10-18: 338 tasks, 333 conhost | none found | audit scheduled tasks and disable stale or duplicate ones |
+| AUTO-02 🤖 | Scheduled tasks that live forever | every "routine" left a task behind | Windows desktop, 2026-12-24: 552 tasks outside the Microsoft folders (creator not recorded); 2026-10-18: 338 tasks, 333 conhost | none found | audit scheduled tasks and disable stale or duplicate ones |
 | AUTO-03 🤖 | Dead autostart entries | points to a deleted file | Windows desktop, 2026-12-24: 6 entries | none found | `reg export`, then remove the entry |
 | AUTO-04 👁 | Another agent silently disabled tasks | something stopped working | Windows desktop, 2026-11-11: Antigravity disabled 4 tasks without any record | none found | record a change note (who, what, how to roll back) for every change |
 | AUTO-05 👁 | Malware persistence in cron/launchd | the virus survives removal of the skill | none found | Unit42, 2026-06-23: ClawHub skills installed cron jobs, the command channel stayed alive after the skill was removed | inspect crontab/LaunchAgents/Run, SEC-02 |
