@@ -6,7 +6,7 @@ A catalog of the ways AI coding agents (Claude Code, Codex, Cursor, Gemini CLI a
 
 **Legend.** 🤖 = detected automatically by `scripts/medic_scan.py`. 👁 = manual check.
 
-Our cases come from 7 machines (Windows, macOS, Linux), 2026-07 to 2026-12. Public cases were opened and checked on 2026-12-24; if a reference is wrong, please open an issue. "none found" means we found no public case, or no case of our own.
+Our cases come from 7 machines (Windows, macOS, Linux), 2026-07 to 2026-12. Public cases were opened and checked on 2026-12-24, and the 33 GitHub issue references were re-checked against the GitHub API (number, date, title) on 2026-12-25; if a reference is wrong, please open an issue. "none found" means we found no public case, or no case of our own.
 
 ## Summary
 - 14 organs, 107 diseases, 36 with an automatic detector 🤖 in the scanner (a test named `Catalog` keeps the IDs in sync).
