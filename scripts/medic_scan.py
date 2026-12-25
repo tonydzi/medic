@@ -90,7 +90,7 @@ LIMITS = {
     "old_agents": 25,
     "listeners": 15,
     "disk_free_pct": 10.0,
-    "disk_loss_gb_h": 5.0,        # disk shrinking faster than this = DISK-02
+    "disk_loss_gb_h": 5.0,        # DISK-02 alarm for a runaway writer; slow leaks (GB per day) need the manual check
     "transcripts_gb": 10.0,
     "claude_json_mb": 5.0,
     "bak_files": 500,
@@ -656,13 +656,17 @@ def d_browser(procs):
     else:
         profs = [os.path.join(HOME, ".config", "google-chrome")]
         ff = glob.glob(os.path.join(HOME, ".mozilla", "firefox", "*.*"))
-    fat = []
+    fat, unsure = [], 0
     for p in profs + ff:
         if os.path.isdir(p):
             n, full = dir_size(p, 6)
+            if not full and gb(n) < LIMITS["browser_profile_gb"]:
+                unsure += 1  # cut by the budget below the limit: size unknown, may not say OK
             if gb(n) >= LIMITS["browser_profile_gb"]:
                 fat.append("%s %s%s GB" % (p.replace(HOME, "~"), "" if full else ">=", gb(n)))
-    res.append(finding("BRW-02", "WARN" if fat else "OK", len(fat), "; ".join(fat) or "profiles are normal",
+    res.append(finding("BRW-02", "WARN" if (fat or unsure) else "OK", len(fat),
+                       "; ".join(fat) or ("%d profile(s) not fully measured in the time budget" % unsure if unsure
+                                          else "profiles are normal"),
                        "do NOT delete the profile (cookies = logins): clear the cache in browser settings; see diseases.md BRW-02"))
     running = {p["name"] for p in procs}
     stale = []
@@ -736,7 +740,9 @@ def d_security(procs):
                         ioc.append(exe)
                 except Exception:
                     pass
-    res.append(finding("SEC-02", "SICK" if ioc else "OK", len(ioc), ", ".join(ioc[:5]) or "no traces",
+    # this detector knows only the Windows traces: on other systems it did not look, so SKIP
+    res.append(finding("SEC-02", "SICK" if ioc else ("OK" if IS_WIN else "SKIP"), len(ioc) if IS_WIN else None,
+                       ", ".join(ioc[:5]) or ("no traces" if IS_WIN else "Windows-only check, not run here"),
                        "STOP: disconnect the network, run an offline Defender scan, change passwords from a clean machine; see diseases.md SEC-02"))
     hosts = (os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "drivers", "etc", "hosts")
              if IS_WIN else "/etc/hosts")
