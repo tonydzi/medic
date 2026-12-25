@@ -743,7 +743,7 @@ def d_security(procs):
     # this detector knows only the Windows traces: on other systems it did not look, so SKIP
     res.append(finding("SEC-02", "SICK" if ioc else ("OK" if IS_WIN else "SKIP"), len(ioc) if IS_WIN else None,
                        ", ".join(ioc[:5]) or ("no traces" if IS_WIN else "Windows-only check, not run here"),
-                       "STOP: disconnect the network, run an offline Defender scan, change passwords from a clean machine; see diseases.md SEC-02"))
+                       "STOP: disconnect the network, run an offline Defender scan, rotate every password from a clean machine; see diseases.md SEC-02"))
     hosts = (os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "drivers", "etc", "hosts")
              if IS_WIN else "/etc/hosts")
     try:

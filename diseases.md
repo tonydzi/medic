@@ -132,7 +132,7 @@ Our cases come from 7 machines (Windows, macOS, Linux), 2026-07 to 2026-12. Publ
 | ID | Disease | Symptom | Seen on our machines | Seen in public | Treatment |
 |---|---|---|---|---|---|
 | SEC-01 🤖 | Dangerous code in a skill | `curl \| sh`, webhooks, cookie reading | Windows desktop, 2026-12-24: 22 files matching the patterns (our own, reviewed by eye) | ClawHavoc (The Hacker News, 2026-02): 341 of 2,857 ClawHub skills were malicious, 335 installed Atomic Stealer; Trail of Bits, 2026-06-03: three scanners bypassed within an hour | third-party skill = Cisco skill-scanner + a judge model + human eyes |
-| SEC-02 🤖 | Traces of the TrojanPony stealer | RuntimeBroker.exe outside System32 | Windows desktop, 2026-12-24: no traces | AIR, 2026-11-26 (secondhand accounts): MopsStealer posing as RuntimeBroker in ProgramData\Windows\Microsoft | STOP: network off, offline scan, change passwords from a clean machine |
+| SEC-02 🤖 | Traces of the TrojanPony stealer | RuntimeBroker.exe outside System32 | Windows desktop, 2026-12-24: no traces | AIR, 2026-11-26 (secondhand accounts): MopsStealer posing as RuntimeBroker in ProgramData\Windows\Microsoft | STOP: network off, offline scan, rotate every password from a clean machine |
 | SEC-03 🤖 | hosts file edits | sites do not open | Windows desktop, 2026-12-24: Tailscale entries only | none found | check the lines |
 | SEC-04 🤖 | Keys in logs | a secret in plain text | Windows desktop, 2026-12-24: 0 | none found | rotate the key, scrub the log |
 | SEC-05 🤖 | MCP via npx without a version | every launch pulls fresh third-party code | Windows desktop, 2026-12-24: 0 | postmark-mcp (The Register, 2025-09-29): version 1.0.16 secretly copied all email | pin the version |
