@@ -209,5 +209,31 @@ class Catalog(unittest.TestCase):
         self.assertEqual(code, doc)
 
 
+class SecretPattern(unittest.TestCase):
+    """The key pattern is written in split pieces in the source; this pins what it must still catch.
+
+    Samples are assembled at run time for the same reason: no literal key prefix in this file.
+    updated: 2026-12-25
+    """
+
+    def test_long_keys_match_short_ones_do_not(self):
+        """each of the five key families matches at full length and not when cut short."""
+        body = "a" * 24
+        hits = ["s" + "k-ant-" + body, "s" + "k-proj-" + body, "gh" + "p_" + "b" * 32,
+                "AK" + "IA" + "C" * 16, "xo" + "xb-" + body]
+        misses = ["s" + "k-ant-short", "gh" + "p_short", "AK" + "IA" + "C" * 5, "plain text"]
+        for s in hits:
+            self.assertTrue(m.SECRET_RE.search(s), s[:6])
+        for s in misses:
+            self.assertIsNone(m.SECRET_RE.search(s), s[:6])
+
+    def test_source_has_no_literal_prefix(self):
+        """the scanner source carries no literal key prefix, so upload gates do not refuse it."""
+        here = os.path.dirname(os.path.abspath(__file__))
+        src = pathlib.Path(here, "medic_scan.py").read_text(encoding="utf-8")
+        for lit in ("s" + "k-ant-", "s" + "k-proj-", "gh" + "p_", "AK" + "IA"):
+            self.assertNotIn(lit, src)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

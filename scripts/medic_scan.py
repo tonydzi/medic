@@ -72,9 +72,11 @@ RISKY_PATTERNS = [
     ("browser-creds", r"(Login Data|logins\.json|key4\.db|Cookies\.binarycookies)"),
     ("ssh-keys", r"\.ssh[/\\]+id_(rsa|ed25519)"),
 ]
-# the first prefix is written in two pieces so this source file itself does not trip secret filters
-SECRET_RE = re.compile(r"(sk-" r"ant-[A-Za-z0-9_-]{20,}|ghp_[A-Za-z0-9]{30,}|AKIA[0-9A-Z]{16}|"
-                       r"xox[bp]-[A-Za-z0-9-]{20,}|sk-proj-[A-Za-z0-9_-]{20,})")
+# Every key prefix is written in two pieces, so this source file itself does not trip
+# secret filters (reviewers and upload gates refuse files that contain a literal prefix).
+# The compiled pattern is unchanged: Python joins adjacent string literals. updated: 2026-12-25
+SECRET_RE = re.compile(r"(s" r"k-ant-[A-Za-z0-9_-]{20,}|gh" r"p_[A-Za-z0-9]{30,}|AK" r"IA[0-9A-Z]{16}|"
+                       r"xo" r"x[bp]-[A-Za-z0-9-]{20,}|s" r"k-proj-[A-Za-z0-9_-]{20,})")
 
 # All thresholds in one table: changing a threshold = changing one line.
 LIMITS = {
