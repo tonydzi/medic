@@ -170,6 +170,7 @@ def walk(roots, budget=SCAN_BUDGET_S, skip=SKIP_DIRS):
     time only on matches, so the checkup did not finish in 400 s. Here time is checked on EVERY
     entry, and .git/node_modules/transcripts are not walked. Output: file paths (strings).
     updated: 2026-12-24"""
+    # explicit stack instead of recursion: the time budget is checked on every entry
     t0 = time.time()
     stack = [r for r in roots if r and os.path.isdir(r)]
     while stack:
@@ -334,6 +335,7 @@ def d_ram(procs):
     """RAM-01 little free memory · RAM-02 swap · RAM-03 one glutton process (leak)."""
     if not psutil:
         return [finding("RAM-01", "SKIP", None, "psutil not installed")]
+    # RAM-01 uses a "lower is worse" rule (free percent), RAM-02 the usual "higher is worse"
     vm, sw = psutil.virtual_memory(), psutil.swap_memory()
     free_pct = round(100.0 * vm.available / vm.total, 1)
     res = [finding("RAM-01", low_level(free_pct, LIMITS["ram_free_pct"]), free_pct,
