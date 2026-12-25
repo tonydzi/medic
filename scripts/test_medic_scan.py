@@ -68,6 +68,17 @@ class Partial(unittest.TestCase):
         # the caller rule: zero found on an incomplete walk is WARN, never OK
         self.assertEqual(m.partial_level(0, 100, not cut.get("cut")), "WARN")
 
+    def test_gpu_silent_tool_is_skip(self):
+        """nvidia-smi present but silent: nothing was measured, so GPU-01 and GPU-02 are SKIP, not OK. updated: 2026-12-25"""
+        which, run = m.shutil.which, m.run
+        m.shutil.which = lambda name: "nvidia-smi"   # pretend the tool is installed
+        m.run = lambda *a, **k: ""                    # and that it printed nothing
+        try:
+            got = {f["id"]: f["status"] for f in m.d_gpu()}
+        finally:
+            m.shutil.which, m.run = which, run        # always restore the real functions
+        self.assertEqual(got, {"GPU-01": "SKIP", "GPU-02": "SKIP"})
+
     def test_unknown_organ(self):
         """an unknown organ in --only = exit code 4, not an empty "healthy"."""
         self.assertEqual(m.main(["--only", "NOPE", "--no-save"]), 4)

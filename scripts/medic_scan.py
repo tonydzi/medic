@@ -330,7 +330,9 @@ def d_gpu():
         parts = [x.strip() for x in line.split(",")]
         if len(parts) == 3 and parts[2].isdigit() and int(parts[2]) >= LIMITS["vram_proc_mb"]:
             big.append("%s pid%s %sMB" % (os.path.basename(parts[1]), parts[0], parts[2]))
-    res.append(finding("GPU-02", "WARN" if big else "OK", len(big), ", ".join(big) or "none",
+    # no answer from nvidia-smi means nothing was measured: SKIP, not a clean OK
+    res.append(finding("GPU-02", "WARN" if big else ("OK" if worst >= 0 else "SKIP"),
+                       len(big) if worst >= 0 else None, ", ".join(big) or ("none" if worst >= 0 else "nvidia-smi did not answer"),
                        "is the process still needed? for ollama: `ollama stop <model>`; see diseases.md GPU-02"))
     return res
 
@@ -699,8 +701,9 @@ def unpinned_mcp(data):
 def d_security(procs):
     """SEC-01 dangerous code in skills · SEC-02 TrojanPony traces · SEC-03 hosts · SEC-04 keys in logs · SEC-05 unpinned npx."""
     hits = {}
+    wst = {}
     for f in walk([os.path.join(CLAUDE, "skills"), os.path.join(CLAUDE, "plugins"), os.path.join(HOME, ".codex", "skills"),
-                   os.path.join(HOME, ".agents", "skills"), os.path.join(HOME, ".cursor", "skills")]):
+                   os.path.join(HOME, ".agents", "skills"), os.path.join(HOME, ".cursor", "skills")], state=wst):
         if not re.search(r"\.(md|py|sh|ps1|js|ts|mjs|cmd|bat)$", f, re.I) or ".bak" in f or "medic" in f:
             continue
         try:
@@ -712,7 +715,9 @@ def d_security(procs):
         if h:
             hits[f.replace(HOME, "~")] = h
     ev = "; ".join("%s: %s" % (k, ",".join(v)) for k, v in list(hits.items())[:5])
-    res = [finding("SEC-01", "WARN" if hits else "OK", len(hits), ev or "no dangerous patterns",
+    # zero hits on an incomplete walk is "not fully checked", never a clean bill
+    res = [finding("SEC-01", "WARN" if (hits or wst.get("cut")) else "OK", len(hits),
+                   ev or ("none found, walk cut short by the time budget" if wst.get("cut") else "no dangerous patterns"),
                    "read each file yourself; for third-party skills use a skill scanner and a reviewer model; see diseases.md SEC-01")]
     ioc = []
     if IS_WIN:
@@ -742,13 +747,16 @@ def d_security(procs):
     except OSError:
         res.append(finding("SEC-03", "SKIP", None, "hosts is not readable"))
     leak = 0
-    for f in walk([os.path.join(CLAUDE, "logs")], 20):
+    kst = {}
+    for f in walk([os.path.join(CLAUDE, "logs")], 20, state=kst):
         try:
             if os.path.getsize(f) < 20 * 1024 ** 2 and SECRET_RE.search(open(f, encoding="utf-8", errors="ignore").read()):
                 leak += 1
         except OSError:
             pass
-    res.append(finding("SEC-04", "SICK" if leak else "OK", leak, "log files containing a key: %d (keys are not printed)" % leak,
+    res.append(finding("SEC-04", "SICK" if leak else ("WARN" if kst.get("cut") else "OK"), leak,
+                       "log files containing a key: %s%d (keys are not printed%s)"
+                       % (">=" if kst.get("cut") else "", leak, "; walk cut short by the time budget" if kst.get("cut") else ""),
                        "rotate the key and scrub the log; keep keys only in a dedicated secrets store; see diseases.md SEC-04"))
     unp = []
     for cfg in (os.path.join(HOME, ".claude.json"), os.path.join(HOME, ".cursor", "mcp.json")):
@@ -764,11 +772,14 @@ def d_security(procs):
 # ----------------------------------------------------------------------------- sync / shell
 def d_misc():
     """SYNC-01 sync conflicts · SHELL-01 bloated or broken PATH."""
-    conf = sum(1 for f in walk([CLAUDE, fleet_dir() or ""], 15) if "sync-conflict" in os.path.basename(f))
+    cst = {}
+    conf = sum(1 for f in walk([CLAUDE, fleet_dir() or ""], 15, state=cst) if "sync-conflict" in os.path.basename(f))
     path = [p for p in os.environ.get("PATH", "").split(os.pathsep) if p]
     dup = len(path) - len({p.lower().rstrip("\\/") for p in path})
     missing = [p for p in path if not os.path.isdir(os.path.expandvars(p))]
-    return [finding("SYNC-01", level(conf, LIMITS["sync_conflicts"]), conf, "*sync-conflict* files: %d" % conf,
+    # a cut walk is "at least N": WARN or SICK, never OK
+    return [finding("SYNC-01", partial_level(conf, LIMITS["sync_conflicts"], not cst.get("cut")), conf,
+                    "*sync-conflict* files: %s%d" % (">=" if cst.get("cut") else "", conf),
                     "merge by content first, then remove the duplicate; see diseases.md SYNC-01"),
             finding("SHELL-01", "WARN" if (len(path) > LIMITS["path_entries"] or len(missing) > 5
                                            or dup > LIMITS["path_dups"]) else "OK",

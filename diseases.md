@@ -10,7 +10,7 @@ Our cases come from 7 machines (Windows, macOS, Linux), 2026-07 to 2026-12. Publ
 
 ## Summary
 - 14 organs, 107 diseases, 36 with an automatic detector 🤖 in the scanner (a test named `Catalog` keeps the IDs in sync).
-- 75 rows carry a case from our own machines, 70 of them with a date (7 machines, 2026-07 to 2026-12).
+- 75 rows carry a case from our own machines, 71 of them with a date (7 machines, 2026-07 to 2026-12).
 - 32 rows carry a public reference (GitHub anthropics/claude-code, openai/codex, google-gemini/gemini-cli, the Cursor and OpenAI forums, Unit42, Trail of Bits, The Hacker News, The Register, Socket).
 
 ---

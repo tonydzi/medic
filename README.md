@@ -32,16 +32,18 @@ run the same day gave 61 orphans, 49 ports and 4 dead autostart entries.
 | Finding | Number |
 |---|---|
 | Orphan processes whose parent had died | 63, holding 3.4 GB RAM |
-| Agent-family processes (python, node, shells) older than 24 hours | 85 |
+| python, node, codex and claude processes older than 24 hours | 85 |
 | Python and node servers listening on ports | 50 |
 | Scheduled tasks outside Microsoft's own folders (who created each one is not recorded) | 552 |
 | `.bak` files next to scripts and skills | 5,246 |
-| Entries in the temp folder | 254,744 (4,530 one-off scripts) |
+| Entries in the top level of the temp folder | 254,744 |
 | Session transcripts on disk | 36.5 GB |
 | Model and package caches | 82.7 GB |
 | Dead autostart entries | 6 |
 
-The log of our process reaper shows 2,151 stop events in the 33 days before that scan.
+Two more numbers from that day were counted by hand, not by the scanner: 4,530 one-off scripts among
+the temp entries, and 2,151 stop events in the log of our process reaper over the 33 days before.
+The scanner reports only what its own detectors measured.
 
 ## Quick start
 
