@@ -106,7 +106,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). A disease report takes five minutes and 
 
 - Not an antivirus. `SEC-01` and `SEC-02` flag suspicious patterns; they do not replace a real scanner.
 - Not a cleaner. It will never remove anything for you.
-- Not complete. 107 diseases is what seven machines taught us in five months.
+- Not complete. 75 of the 107 rows come from our seven machines over five months, 11 only from public reports, and 21 have no source yet.
 - Not equally sharp on every system. On macOS and Linux an orphan is adopted by PID 1, which is also
   the parent of normal daemons, so the orphan detector does not report those; they show up only as
   long-running processes. Windows-only checks (Task Scheduler, Run keys) report `SKIP` elsewhere.
