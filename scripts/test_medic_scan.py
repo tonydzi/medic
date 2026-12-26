@@ -209,6 +209,34 @@ class Catalog(unittest.TestCase):
         self.assertEqual(code, doc)
 
 
+class Snapshot(unittest.TestCase):
+    """The slow process snapshot is taken only for organs that read it. updated: 2026-12-26"""
+
+    def test_snapshot_only_when_needed(self):
+        """GPU alone skips the snapshot; every organ that reads it, and a full scan, still gets it."""
+        saved = {n: getattr(m, n) for n in dir(m) if n.startswith("d_") or n in ("_procs", "load_prev")}
+        taken, seen = [], {}
+        try:
+            m._procs = lambda: taken.append(1) or ["snapshot"]
+            m.load_prev = lambda: None
+            for n in saved:  # every detector becomes a stub that records its argument
+                if n.startswith("d_"):
+                    setattr(m, n, lambda *a, _n=n: seen.__setitem__(_n, a) or [])
+            m.scan("GPU")
+            self.assertEqual(len(taken), 0)
+            m.scan("")
+            self.assertEqual(len(taken), 1)
+            readers = {n for n, a in seen.items() if a and a[0] == ["snapshot"]}
+            self.assertEqual(len(readers), len(m.PROC_ORGANS))
+            for organ in m.PROC_ORGANS:  # a reader left out of the table would judge an empty list
+                seen.clear()
+                m.scan(organ.lower())
+                self.assertEqual(list(seen.values()), [(["snapshot"],)], organ)
+        finally:
+            for n, f in saved.items():
+                setattr(m, n, f)
+
+
 class SecretPattern(unittest.TestCase):
     """The key pattern is written in split pieces in the source; this pins what it must still catch.
 

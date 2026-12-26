@@ -870,9 +870,15 @@ def cmd_fleet():
 
 
 # ----------------------------------------------------------------------------- entry
+# organs whose detectors take the process snapshot as an argument; keep in step with the table in scan()
+PROC_ORGANS = ("CPU", "RAM", "PROC", "BRW", "SEC")
+
+
 def scan(only=""):
     """Full checkup. Each organ in its own try: a crashed detector = SKIP, the medic does not crash."""
-    procs = _procs()
+    # the process snapshot is slow on a loaded machine (45+ s seen with 1,217 processes), so take it
+    # only when an organ that reads it was asked for. updated: 2026-12-26
+    procs = _procs() if not only or only.upper() in PROC_ORGANS else []
     prev = load_prev()
     organs = [("CPU", lambda: d_cpu(procs)), ("GPU", d_gpu), ("RAM", lambda: d_ram(procs)),
               ("PROC", lambda: d_procs(procs)), ("DISK", lambda: d_disk((prev or {}).get("disk"))),
