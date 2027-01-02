@@ -1,12 +1,12 @@
 ---
 name: medic
-description: "Machine medic: checks this computer against a catalog of 107 diseases that AI coding agents cause (CPU/GPU, RAM, orphan processes, hooks, autostart, disk, browser, skill malware, sync) plus repair cases for ordinary software, keeps a medical history and names the treatment. Triggers: /medic, check my machine, what did the AI do to my computer, clean up after agents, a program will not start."
+description: "Machine medic: checks this computer against a catalog of 109 diseases that AI coding agents cause (CPU/GPU, RAM, orphan processes, hooks, autostart, disk, browser, skill malware, sync) plus repair cases for ordinary software, keeps a medical history and names the treatment. Triggers: /medic, check my machine, what did the AI do to my computer, clean up after agents, a program will not start."
 ---
 
 # /medic: machine medic
 
 ## What it is made of
-1. `diseases.md`: the catalog. 107 diseases in 14 organs. The number (`DISK-05`) is the key. Each row
+1. `diseases.md`: the catalog. 109 diseases in 14 organs. The number (`DISK-05`) is the key. Each row
    has a symptom, our own case with a date and a number, a public case, and a treatment.
    🤖 = the scanner detects it, 👁 = manual check.
 2. `scripts/medic_scan.py`: checks this machine. Zero LLM calls, read-only. Writes the medical history.

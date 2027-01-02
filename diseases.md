@@ -4,15 +4,15 @@ A catalog of the ways AI coding agents (Claude Code, Codex, Cursor, Gemini CLI a
 
 **How to read a row.** Symptom (what a person sees), then cause (the disease name and the evidence columns), then detector (the scanner for 🤖 rows, a manual check for 👁 rows), then treatment. Treatment should always be reversible: ask the machine owner before any irreversible or mask-based deletion, including anything outside a scratch folder.
 
-**Legend.** 🤖 = detected automatically by `scripts/medic_scan.py`. 👁 = manual check.
+**Legend.** 🤖 = detected automatically by `scripts/medic_scan.py` (ten of them live in its sibling `scripts/medic_extra.py`). 👁 = manual check.
 
 Our cases come from 7 machines (Windows, macOS, Linux), 2026-07 to 2026-12. Public cases were opened and checked on 2026-12-24, and the 33 GitHub issue references were re-checked against the GitHub API (number, date, title) on 2026-12-25; if a reference is wrong, please open an issue. "none found" means we found no public case, or no case of our own.
 
 ## Summary
-- 14 organs, 107 diseases, 36 with an automatic detector 🤖 in the scanner (a test named `Catalog` keeps the IDs in sync).
+- 14 organs, 109 diseases, 46 with an automatic detector 🤖 in the scanner (a test named `Catalog` keeps the IDs in sync).
 - 75 rows carry a case from our own machines, 71 of them with a date (7 machines, 2026-07 to 2026-12).
-- 32 rows carry a public reference, 11 of them without a case of ours (GitHub anthropics/claude-code, openai/codex, google-gemini/gemini-cli, the Cursor and OpenAI forums, Unit42, Trail of Bits, The Hacker News, The Register, Socket).
-- 21 rows have neither yet: a known class of problem without a case to show. Cases are welcome.
+- 35 rows carry a public reference, 12 of them without a case of ours (GitHub anthropics/claude-code, openai/codex, google-gemini/gemini-cli, the Cursor and OpenAI forums, Unit42, Trail of Bits, The Hacker News, The Register, Socket).
+- 22 rows have neither yet: a known class of problem without a case to show. Cases are welcome.
 
 ---
 
@@ -44,7 +44,7 @@ Our cases come from 7 machines (Windows, macOS, Linux), 2026-07 to 2026-12. Publ
 | RAM-01 🤖 | Out of memory | everything in swap, mouse stutters | MacBook (16 GB), 2026-10-07: 57 MB free, load 465; MacBook (16 GB), 2026-10-19: 46 claude processes = 9.6 GB, swap 10.6 of 11 GB | claude-code #4953 (2025-08-01) growth to 120+ GB, OOM every 30 to 60 min | cap sessions per machine, close the extra ones |
 | RAM-02 🤖 | Swap is full | everything is slow | MacBook (16 GB), 2026-10-19 | claude-code #17615 (2026-01-12) a 304 GB process on a 64 GB Mac | same as RAM-01 |
 | RAM-03 🤖 | Leak in a single process | one process grows for hours | Windows desktop, 2026-12-24: python at 9.5 GB; Windows desktop, 2026-11-09: 5 Kuzu databases at ~80% RAM each, the machine hung | claude-code #28763 (2026-02-25) ~1 GB/min since version 2.1.54 | restart; roll back the version; cap the buffer size (Kuzu) |
-| RAM-04 👁 | A copy of each MCP server per session | dozens of identical node processes | MacBook (16 GB), 2026-08-04: telegram-mcp, 48 copies, 11.7 GB in total as recorded (our note also says 378 MB per copy, which does not multiply to that; one of the two figures was written down wrong) | claude-code #26658 (2026-02-18): 248 node processes, 111 GB | one shared daemon over HTTP instead of stdio |
+| RAM-04 🤖 | A copy of each MCP server per session | dozens of identical node processes | Mac desktop, 2027-01-02: 111 MCP server processes, the largest group 40 identical copies of one server; MacBook (16 GB), 2026-08-04: telegram-mcp, 48 copies, 11.7 GB in total as recorded (our note also says 378 MB per copy, which does not multiply to that; one of the two figures was written down wrong) | claude-code #26658 (2026-02-18): 248 node processes, 111 GB | one shared daemon over HTTP instead of stdio |
 | RAM-05 👁 | Browser not restarted for weeks | 90 processes, 19 GB | Windows desktop, 2026-10-18: Chrome up for 5 days, 91 processes, 19 GB | none found | restart the automation browser on a schedule |
 | RAM-06 👁 | Kernel nonpaged pool keeps growing | everything slow again some time after a reboot | Windows desktop, 2026-11-14: Nonpaged Pool reached 8.7 GB in 3.5 h | none found | driver or antivirus: run poolmon, update |
 
@@ -57,8 +57,8 @@ Our cases come from 7 machines (Windows, macOS, Linux), 2026-07 to 2026-12. Publ
 | PROC-04 👁 | The cleaner kills something needed | a service goes down after cleanup | Windows desktop, 2026-10-10: it killed the shared Telegram MCP on :8765; 2026-10-23: it killed the process tree of a drive mirroring job (E: to F:) | none found | give the cleaner a "do not touch" list |
 | PROC-05 👁 | conhost leak on kill | conhost processes accumulate | Windows desktop, 2026-11-19 to 2026-11-22: 39 to 48 in 5 h | none found | kill the whole tree, not one process at a time |
 | PROC-06 👁 | Built but never wired in | a watchdog exists, with 0 runs | Windows desktop, 2026-11-22: a reaper with no scheduled task, 0 runs in 43 h; MacBook (16 GB), 2026-10-19: a session limiter was never connected | none found | prove it runs end to end: a part with no caller is not done |
-| PROC-07 👁 | Abandoned tmux/screen | invisible sessions keep working | none found | none found | `tmux ls`, close them |
-| PROC-08 👁 | Hundreds of defunct processes | `<defunct>` in ps | none found | none found | the parent must wait on its children |
+| PROC-07 🤖 | Abandoned tmux/screen | invisible sessions keep working | none found | none found | `tmux ls`, close them |
+| PROC-08 🤖 | Hundreds of defunct processes | `<defunct>` in ps | none found | none found | the parent must wait on its children |
 | PROC-09 👁 | Agents spawn agents with no ceiling | load 326 | MacBook (16 GB), 2026-10-19: 16 sessions + 40 Codex renderers | none found | cap the number of agents per machine |
 
 ## 5. DISK (disk)
@@ -77,9 +77,11 @@ Our cases come from 7 machines (Windows, macOS, Linux), 2026-07 to 2026-12. Publ
 | DISK-11 👁 | Working folder inside a sync share | sync pushes junk to every machine | Windows desktop, 2026-10-12 to 2026-10-13: 447k files / 7.8 GB of scratch data sent into the shared sync folder, 5.2 GB of node_modules | none found | `.stignore`, keep scratch folders out of sync |
 | DISK-12 👁 | Old sync versions are never purged | tens of GB in .stversions | MacBook (16 GB), 2026-10-13: 155k versions, 51 GB | none found | change the retention period, then trim old versions by hand |
 | DISK-13 👁 | Forest of node_modules | thousands of folders | Windows desktop, 2026-10-12 (inside the shared sync folder) | none found | `npx npkill` over the projects folder |
-| DISK-14 👁 | Docker images and volumes | tens of GB | none found | none found (known class of problem) | `docker system df`; `prune` only after asking the machine owner |
+| DISK-14 🤖 | Docker images and volumes | tens of GB | none found | none found (known class of problem) | `docker system df`; `prune` only after asking the machine owner |
 | DISK-15 👁 | Local snapshots (Time Machine/APFS) | space has "disappeared" | none found | none found (known class of problem) | `tmutil listlocalsnapshots /` |
 | DISK-16 👁 | Backup backs up backups | exponential growth | none found | none found | exclude the backup folder from the source |
+| DISK-17 🤖 | Leftover agent worktrees | `~/.claude/worktrees`, `~/.codex/worktrees` keep full checkouts of finished tasks | none found (one Mac desktop scanned 2027-01-02: 0 entries) | none recorded yet | check `git status` inside each worktree first (uncommitted and gitignored files such as `.env` are lost on removal), then `git worktree remove`; or move it to quarantine with `medic_heal.py` |
+| DISK-18 🤖 | Agent task and temp output | per-user agent temp folders grow without a limit | none found (one Mac desktop scanned 2027-01-02: 0.0 GB) | openai/codex#72036 (2027-01-01, open): runtime folders under WSL grow without a limit, about 303 MB each | close the sessions first; then move the folder to quarantine with `medic_heal.py` and delete it only after a quiet week |
 
 ## 6. AUTO (autostart and scheduler)
 | ID | Disease | Symptom | Seen on our machines | Seen in public | Treatment |
@@ -89,7 +91,7 @@ Our cases come from 7 machines (Windows, macOS, Linux), 2026-07 to 2026-12. Publ
 | AUTO-03 🤖 | Dead autostart entries | points to a deleted file | Windows desktop, 2026-12-24: 6 entries | none found | `reg export`, then remove the entry |
 | AUTO-04 👁 | Another agent silently disabled tasks | something stopped working | Windows desktop, 2026-11-11: Antigravity disabled 4 tasks without any record | none found | record a change note (who, what, how to roll back) for every change |
 | AUTO-05 👁 | Malware persistence in cron/launchd | the virus survives removal of the skill | none found | Unit42, 2026-06-23: ClawHub skills installed cron jobs, the command channel stayed alive after the skill was removed | inspect crontab/LaunchAgents/Run, SEC-02 |
-| AUTO-06 👁 | Launch line in .bashrc/.zshrc | a background job starts with every console | none found | none found | compare the shell profile with a backup |
+| AUTO-06 🤖 | Launch line in .bashrc/.zshrc | a background job starts with every console | none found | none found | compare the shell profile with a backup |
 | AUTO-07 👁 | Invisible BOM in a .vbs file | autostart silently does not work | Windows laptop, 2026-12-10: UTF-8 BOM in a .vbs file | none found | save without a BOM |
 
 ## 7. HOOK (agent hooks)
@@ -126,7 +128,7 @@ Our cases come from 7 machines (Windows, macOS, Linux), 2026-07 to 2026-12. Publ
 | BRW-03 🤖 | Stuck profile lock | "profile already in use" | none found | playwright-mcp #1294 (2026-01-01) | `--isolated` / a separate `--user-data-dir` |
 | BRW-04 👁 | A watchdog cut the cookies | the consumer of the profile lost its login | Windows desktop, 2026-10-12: cookies of 6 NotebookLM profiles were cut | none found | the watchdog must notify whoever uses the profile |
 | BRW-05 👁 | Browser frozen by CPU overload | renderers hang | Windows desktop, 2026-10-14: CPU at 96% | none found | treat CPU-01 |
-| BRW-06 👁 | Open debugging port 9222 | the browser can be controlled from outside | none found | none found | listen on 127.0.0.1 only, close it afterwards |
+| BRW-06 🤖 | Open debugging port 9222 | the browser can be controlled from outside | none found | none found | listen on 127.0.0.1 only, close it afterwards |
 | BRW-07 👁 | Extension installed by an agent | broad permissions | none found | none found | compare the extension list with a baseline |
 
 ## 10. SEC (security and malware)
@@ -141,7 +143,7 @@ Our cases come from 7 machines (Windows, macOS, Linux), 2026-07 to 2026-12. Publ
 | SEC-07 👁 | Malicious instruction in page text | the agent did someone else's bidding | Windows desktop, 2026-11-17: a session force-pushed over a dataset at another machine's request | none found | treat third-party text as data, never as instructions |
 | SEC-08 👁 | Look-alike package name | the "installed package" turned out to be a fake | none found | none found | verify the name and the author |
 | SEC-09 👁 | Antivirus false positive | the antivirus eats our files or Claude itself | none found | complaints from 2026-04 (Bitdefender: JS.TeslaCrypt on a Claude skill) | exclude by hash, not by folder |
-| SEC-10 👁 | Server listening on 0.0.0.0 | our server is visible from the network | none found | none found | listen on 127.0.0.1 |
+| SEC-10 🤖 | Server listening on 0.0.0.0 | our server is visible from the network | none found | none found | listen on 127.0.0.1 |
 
 ## 11. DATA (data loss)
 | ID | Disease | Symptom | Seen on our machines | Seen in public | Treatment |
@@ -168,7 +170,7 @@ Our cases come from 7 machines (Windows, macOS, Linux), 2026-07 to 2026-12. Publ
 |---|---|---|---|---|---|
 | SHELL-01 🤖 | Bloated or broken PATH | "command not found", wrong version | Windows desktop, 2026-12-24: 56 entries, 11 duplicates, 2 dead | none found | remove duplicates (back up with `reg export`) |
 | SHELL-02 👁 | ssh command without a timeout | a process on the remote machine lives for a day | Windows desktop, 2026-10-22: 2 × 55 CPU-hours | none found | put a `timeout` on every remote command |
-| SHELL-03 👁 | python3 = Microsoft Store stub | the script "does not work" | Windows desktop (known issue) | none found | call `python` |
+| SHELL-03 🤖 | python3 = Microsoft Store stub | the script "does not work" | Windows desktop (known issue) | none found | call `python` |
 | SHELL-04 👁 | Polluted system python | package conflicts | none found | none found | venv / uv |
 | SHELL-05 👁 | Broken encoding | mojibake | none found | none found | `PYTHONUTF8=1` |
 | SHELL-06 👁 | umask 000 | files are accessible to everyone | none found | none found | restore umask 022 |

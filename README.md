@@ -7,18 +7,21 @@ tasks, add hooks, cache models and spawn helpers. On our machines a lot of that 
 months later: the machine got slow, the disk filled up, and nobody remembered which scheduled task
 was still needed.
 
-`medic` is two things:
+`medic` is three things:
 
-1. **A numbered catalog of 107 "diseases"** in 14 organs (CPU, GPU, RAM, processes, disk, autostart,
+1. **A numbered catalog of 109 "diseases"** in 14 organs (CPU, GPU, RAM, processes, disk, autostart,
    hooks, agent apps, browser, security, data loss, sync, shell, ordinary software). Every entry has
    a symptom, a case from our own machines with a date and a number, a public case with a reference
    where we found one, and a treatment. See [diseases.md](diseases.md).
-2. **A read-only scanner** that checks 36 of those diseases automatically and keeps a medical
+2. **A read-only scanner** that checks 46 of those diseases automatically and keeps a medical
    history for the machine, so you can see what came back after it was "fixed".
 
-It runs with zero LLM calls. It never deletes, kills or edits what it inspects. The only thing it
-writes is its own history file (and `--no-save` turns that off). It tells you what is wrong and what
-the treatment is; you (or your agent) decide what to do.
+3. **A reversible healer** (`scripts/medic_heal.py`) for the one treatment that is safe to automate:
+   moving a leftover folder into quarantine, with an undo. It never deletes and never stops a process.
+
+The scanner runs with zero LLM calls. It never deletes, kills or edits what it inspects. The only
+thing it writes is its own history file (and `--no-save` turns that off). It tells you what is wrong
+and what the treatment is; you (or your agent) decide what to do.
 
 ## What it found on one of our machines
 
@@ -50,7 +53,8 @@ The scanner reports only what its own detectors measured.
 ```bash
 git clone <this repo>
 cd medic
-pip install psutil            # optional, but most process detectors need it
+pip install psutil            # optional: without it CPU, RAM and socket checks say SKIP;
+                              # on macOS and Linux the process checks fall back to `ps`
 python scripts/medic_scan.py --no-save    # first look: full check-up, writes nothing
 python scripts/medic_scan.py              # full check-up, writes history
 python scripts/medic_scan.py --only DISK  # one organ, fast
@@ -66,6 +70,27 @@ guessing.
 History is written to `~/.claude/state/medic/history.jsonl` (override with `MEDIC_STATE_DIR`).
 If you run several machines, point `MEDIC_FLEET_DIR` at a shared synced folder and use `--fleet`
 to see the last check-up of each one.
+
+### Heal: quarantine with an undo
+
+```bash
+python scripts/medic_heal.py plan ~/.claude/worktrees/old-task     # read-only: what would move, and a plan id
+python scripts/medic_heal.py apply --plan-id <id> ~/.claude/worktrees/old-task
+python scripts/medic_heal.py list                                   # what is in quarantine
+python scripts/medic_heal.py undo <manifest>                        # put it back
+```
+
+`plan` changes nothing and prints a plan id that covers the exact paths and their contents. `apply`
+refuses unless you pass that id and nothing has changed since. Folders are moved to
+`~/.medic-quarantine/` (override with `MEDIC_QUARANTINE_DIR`) and a manifest records where each one
+came from, so `undo` can restore it. The healer refuses symlinks, mount points, your home folder,
+protected folders (`.ssh`, cloud and sync folders, system folders), git repositories and anything
+it does not own. Emptying the quarantine is left to you, on purpose.
+
+Orphan processes are graded, not killed. The scanner counts an agent-family process as an orphan
+only when its launcher is gone **and** its command line carries an agent marker (tier "likely").
+There is no "proven" tier: nothing recorded the process tree, so the scanner can show that a
+process is parentless, never that an agent started it.
 
 ### Use it as an agent skill
 
@@ -96,7 +121,7 @@ the point. We are looking for contributors:
 
 - **A new disease.** Your agent broke your machine in a way that is not in the catalog.
 - **A public case** for an entry that says "none found".
-- **A detector** for one of the 71 entries that are still manual checks.
+- **A detector** for one of the 63 entries that are still manual checks.
 - **A platform fix.** Most of our cases are from Windows and macOS; Linux coverage is thin.
 - **A cure that did not work.** Those save the next person an evening.
 
@@ -105,11 +130,11 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). A disease report takes five minutes and 
 ## What medic is not
 
 - Not an antivirus. `SEC-01` and `SEC-02` flag suspicious patterns; they do not replace a real scanner.
-- Not a cleaner. It will never remove anything for you.
-- Not complete. 75 of the 107 rows come from our seven machines over five months, 11 only from public reports, and 21 have no source yet.
+- Not a cleaner. The scanner removes nothing; the healer only moves folders you name into quarantine and can move them back.
+- Not complete. 75 of the 109 rows come from our seven machines over five months, 12 only from public reports, and 22 have no source yet.
 - Not equally sharp on every system. On macOS and Linux an orphan is adopted by PID 1, which is also
-  the parent of normal daemons, so the orphan detector does not report those; they show up only as
-  long-running processes. Windows-only checks (Task Scheduler, Run keys) report `SKIP` elsewhere.
+  the parent of normal daemons and apps, so the orphan detector reports only those that also carry an
+  agent marker in their command line; the rest show up only as long-running processes. Windows-only checks (Task Scheduler, Run keys) report `SKIP` elsewhere.
 - Not a verdict. A measurement cut short by its time budget is reported as "at least N" and never as healthy.
 
 ## License

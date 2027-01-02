@@ -201,7 +201,10 @@ class Catalog(unittest.TestCase):
         """detector IDs in the code and 🤖 marks in the catalog match."""
         import re
         here = os.path.dirname(os.path.abspath(__file__))
-        code = set(re.findall(r'finding\("([A-Z]+-\d+)"', pathlib.Path(here, "medic_scan.py").read_text(encoding="utf-8")))
+        # detectors live in two files since 2027-01-02: the scanner and its sibling medic_extra.py
+        code = set()
+        for name in ("medic_scan.py", "medic_extra.py"):
+            code |= set(re.findall(r'finding\("([A-Z]+-\d+)"', pathlib.Path(here, name).read_text(encoding="utf-8")))
         # the catalog lives one level up; a mutation-testing copy keeps it alongside
         cat = next(p for p in (os.path.join(here, "..", "diseases.md"), os.path.join(here, "diseases.md")) if os.path.exists(p))
         with open(cat, encoding="utf-8") as fh:

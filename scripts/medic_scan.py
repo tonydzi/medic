@@ -40,6 +40,11 @@ import subprocess
 import sys
 import time
 
+try:  # extra detectors and the no-psutil process snapshot live in medic_extra.py (same folder)
+    import medic_extra
+except Exception:  # pragma: no cover - a copy of the scanner without its sibling file still works
+    medic_extra = None
+
 try:  # psutil is not everywhere (bare Macs); without it some detectors honestly report SKIP
     import psutil
 except Exception:  # pragma: no cover - depends on the machine
@@ -242,9 +247,14 @@ def low_level(value, limit):
 
 
 def _procs():
-    """Process snapshot: list of dict(pid, ppid, name, cmd, rss, create). Without psutil = []."""
+    """Process snapshot: list of dict(pid, ppid, name, cmd, rss, create). On macOS/Linux rows also carry
+    "terminal" (None = no controlling terminal). Without psutil: rows from `ps` via medic_extra,
+    or [] when that is unavailable too."""
     if not psutil:
-        return []
+        # no psutil (stock macOS python): read `ps` through medic_extra. updated: 2027-01-02
+        rows = medic_extra.ps_fallback_snapshot() if medic_extra else []
+        return [{"pid": r["pid"], "ppid": r["ppid"], "name": r["name"], "cmd": r["cmd"][:400], "rss": r.get("rss", 0),
+                 "create": r["create_time"], "terminal": r["terminal"]} for r in rows]
     out = []
     for p in psutil.process_iter(["pid", "ppid", "name", "cmdline", "memory_info", "create_time"]):
         try:
@@ -254,6 +264,11 @@ def _procs():
                         "cmd": " ".join(i["cmdline"] or [])[:400],
                         "rss": (i["memory_info"].rss if i["memory_info"] else 0),
                         "create": i["create_time"] or 0})
+            if not IS_WIN:  # needed by the PID-1 orphan rule; Windows has no controlling terminal
+                try:
+                    out[-1]["terminal"] = p.terminal()
+                except Exception:
+                    out.pop()  # the process vanished between the two reads
         except Exception:
             continue
     return out
@@ -361,7 +376,7 @@ def d_ram(procs):
 
 
 # ----------------------------------------------------------------------------- processes
-def orphans(procs, now=None):
+def orphans(procs, now=None, is_win=None):
     """Pure function: orphan agents (parent died) and long-livers. Input: a _procs() snapshot.
 
     Output: (orphans, old). Orphan = a process of the AGENT_PROCS family whose ppid is not alive and
@@ -369,11 +384,26 @@ def orphans(procs, now=None):
     LIMITS['old_agent_h']. Does not do: decide whether the process is needed (an orphan can be a
     wanted service). Known limit: on macOS and Linux an orphan is re-parented to PID 1, and PID 1
     is also the parent of normal daemons, so those orphans are NOT reported here; they show up
-    only as long-livers. updated: 2026-12-25"""
+    only as long-livers by this first rule.
+
+    Second rule (2027-01-02, needs medic_extra): medic_extra.classify_orphans() also finds
+    (a) on macOS/Linux, agent-family processes re-parented to PID 1 with no terminal, and
+    (b) on Windows, children whose "parent" PID was reused by a younger process. Only its tier
+    "likely" (the command line carries an agent marker such as .claude, .codex or mcp) is added to
+    the orphan list; tier "unknown" is never counted, because PID 1 is also the parent of every
+    normal app and daemon. Rows without a "terminal" key (snapshots from before this change) are
+    skipped by rule (a) on POSIX, since a missing key cannot prove "no terminal".
+    is_win: None = this machine. updated: 2027-01-02"""
     now = now or time.time()
+    is_win = IS_WIN if is_win is None else is_win
     alive = {p["pid"] for p in procs}
     orph = [p for p in procs if p["name"] in AGENT_PROCS and p["ppid"] not in alive
             and p["ppid"] not in (0, 1, 4)]
+    if medic_extra:
+        rows = [dict(p, create_time=p.get("create") or 0) for p in procs if is_win or "terminal" in p]
+        likely = {o["pid"] for o in medic_extra.classify_orphans(rows, is_win, now=now) if o["tier"] == "likely"}
+        seen = {p["pid"] for p in orph}
+        orph += [p for p in procs if p["pid"] in likely and p["pid"] not in seen]
     old = [p for p in procs if p["name"] in ("python", "pythonw", "python3", "node", "codex", "claude")
            and p["create"] and (now - p["create"]) / 3600.0 > LIMITS["old_agent_h"]]
     return orph, old
@@ -382,8 +412,8 @@ def orphans(procs, now=None):
 def d_procs(procs):
     """PROC-01 orphans · PROC-02 long-livers · PROC-03 forgotten servers on ports."""
     # orphans and long-livers are computed by the pure function orphans(), which a test covers
-    if not psutil:
-        return [finding("PROC-01", "SKIP", None, "psutil not installed")]
+    if not procs:  # no psutil and no usable `ps` fallback
+        return [finding("PROC-01", "SKIP", None, "no process snapshot (psutil not installed and ps unavailable)")]
     orph, old = orphans(procs)
     res = [finding("PROC-01", level(len(orph), LIMITS["orphans"]), len(orph),
                    "%d orphans, %s GB RAM; example: %s" % (len(orph), gb(sum(p["rss"] for p in orph)),
@@ -393,6 +423,8 @@ def d_procs(procs):
                    "%d agent processes older than %d h" % (len(old), LIMITS["old_agent_h"]),
                    "compare with your list of expected services and stop the extra ones; see diseases.md PROC-02")]
     names = {p["pid"]: p["name"] for p in procs}
+    if not psutil:  # listening sockets are read through psutil only
+        return res + [finding("PROC-03", "SKIP", None, "psutil not installed")]
     try:
         lis = {(c.pid, c.laddr.port) for c in psutil.net_connections(kind="tcp")
                if c.status == "LISTEN" and c.pid and names.get(c.pid, "") in SERVER_PROCS}
@@ -892,6 +924,15 @@ def scan(only=""):
             findings += fn()
         except Exception as e:
             findings.append(finding(prefix + "-??", "SKIP", None, "detector crashed: %s: %s" % (type(e).__name__, str(e)[:100])))
+    if medic_extra:  # extra detectors (medic_extra.py); each reports under its own organ prefix
+        want = ("SYNC", "SHELL") if only.upper() in ("SYNC", "SHELL") else (only.upper(),)
+        try:
+            extra = medic_extra.d_extra(None if (not only or only.upper() in PROC_ORGANS) else [])
+        except Exception as e:
+            # keep the crash visible under --only too: report it under the organ that was asked for
+            extra = [finding((want[0] if only else "EXTRA") + "-??", "SKIP", None,
+                             "extra detectors crashed: %s" % type(e).__name__)]
+        findings += [f for f in extra if not only or f["id"].split("-")[0] in want]
     du = shutil.disk_usage(_sysroot())
     return {"ts": time.time(), "when": time.strftime("%Y-%m-%d %H:%M"), "node": node_name(),
             "os": platform.platform(), "disk": {"ts": time.time(), "free": du.free},
