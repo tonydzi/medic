@@ -103,6 +103,14 @@ treat it reversibly.
 - `scripts/hung.py`: lists top-level windows that do not answer.
 - `scripts/wct.py <hwnd>`: shows what a hung window's thread is waiting for (Wait Chain Traversal).
 
+## Do other tools like this exist?
+
+We checked: 40 repositories and 8 bug reports in the vendors' trackers, from four research reports by four
+different models. Short answer: narrow cleaners exist, a catalog with a scanner and a reversible repair for
+more than one agent and more than one system does not. The write-up, with the table of tools and the limits
+of the check: [Who cleans up after AI coding agents?](docs/who-cleans-up-after-ai-agents.md)
+([по-русски](docs/who-cleans-up-after-ai-agents.ru.md)).
+
 ## Treatment rules
 
 The scanner diagnoses. Treatment follows four rules:
